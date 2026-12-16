@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halidom</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Open;src:url(assets/OpenSans-Semibold.ttf)}
+*{box-sizing:border-box}
+html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;background:#101c26;color:#fff4d8}
+body{font:15px Open,sans-serif}
+main{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:7vw;background:linear-gradient(90deg,rgba(6,16,24,.84),transparent 74%),linear-gradient(0deg,#09121cf0,transparent 25%),url(assets/cover.png) 65% center/cover}
+h1{font:normal clamp(38px,7vw,120px) Georgia,serif;letter-spacing:.105em;margin:.2em 0;line-height:1;text-shadow:0 3px 12px #1119}
+small{font-size:clamp(10px,1vw,15px);letter-spacing:.38em;text-transform:uppercase;color:#f0ca89}
+button{color:#ffebc1;background:#0d1925a8;padding:14px 30px;border:1px solid #d5ab68;letter-spacing:.18em;font:inherit;text-transform:uppercase;margin-top:3vh;min-width:16em;cursor:pointer}
+button:hover:enabled,button:focus-visible{color:#241f19;background:#f8deb2}
+button:disabled{cursor:wait;color:#dccea9}
+footer{position:absolute;bottom:5vh;left:7vw;right:5vw;display:flex;flex-wrap:wrap;gap:12px 24px;font-size:13px}
+b{color:#ffcf80;margin-right:.45em}
+p{margin:.65em 0;max-width:28em;line-height:1.55;text-shadow:0 1px 5px #000}
+@media(max-width:600px){main{align-content:end;padding-bottom:30vh}footer{gap:7px 15px}}
+</style>
+<body>
+<main>
+<small>The caldera chronicles</small>
+<h1>HALIDOM</h1>
+<p id="note">Four laws. Ten thousand years of peace.<br>Then you fell from the sky.</p>
+<button disabled>Loading the island…</button>
+<footer><span><b>WASD</b> Move</span><span><b>Drag</b> Look</span><span><b>E</b> Interact</span><span><b>Tab</b> Map</span><span><b>L</b> Load checkpoint</span><span><b>M</b> Music</span></footer>
+</main>
+<script type="module">
+const button=document.querySelector('button');
+const menu=document.querySelector('main');
+function failed(error){
+ document.getElementById('note').textContent=error.message;
+ button.textContent='Try again';
+ button.disabled=false;
+ button.onclick=()=>location.reload();
+}
+try{
+ if(!document.createElement('canvas').getContext('webgl2'))throw new Error('Enable WebGL 2 to play Halidom.');
+ const {default:init}=await import('./halidom.js');
+ const response=await fetch('./halidom_bg.wasm');
+ if(!response.ok)throw new Error('Could not load the game.');
+ const module=await WebAssembly.compile(await response.arrayBuffer());
+ button.textContent='Enter the caldera';
+ button.disabled=false;
+ button.onclick=async()=>{
+  button.disabled=true;
+  button.textContent='Entering…';
+  // Start after user interaction and instantiate large modules asynchronously.
+  try{await init({module_or_path:module});}
+  catch(error){
+   if(!String(error).includes("Using exceptions for control flow")){failed(error);return;}
+  }
+  menu.remove();
+  document.querySelector('canvas')?.focus();
+ };
+}catch(error){failed(error);}
+</script>
+</body></html>
